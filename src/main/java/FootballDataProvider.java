@@ -1,35 +1,41 @@
+import java.util.List;
+
 /**
  * An abstraction for retrieving data on football matches.
  */
 public interface FootballDataProvider {
 
     /**
-     * Get the next past football league match.
-     * @return A single past match, or null if none available.
+     * Get list of entered quantity last football league's matches
+     * @param limit number of matches to display
+     * @return List of matches played
      * @throws DataProviderException if data source unavailable
      */
-    Match getPastMatch() throws DataProviderException;
+    List<Match> getPastMatches(Integer limit) throws DataProviderException;
 
     /**
-     * Get the next upcoming football league match.
-     * @return A single upcoming match, or null if none available.
+     * Get list of entered quantity upcoming football league's matches
+     * @param limit number of matches to display
+     * @return List of upcoming matches
      * @throws DataProviderException if data source unavailable
      */
-    Match getUpcomingMatch() throws DataProviderException;
+    List<Match> getUpcomingMatches(Integer limit) throws DataProviderException;
 
     /**
-     * Get the next past football league match for the input team.
+     * Get list of last entered quantity football league matches for input team
+     * @param limit number of matches to display
      * @param teamName input team
-     * @return A single past match for the team, or null if none available.
+     * @return List of matches played for input team
      * @throws DataProviderException if data source unavailable
      */
-    Match getPastMatchForFT(String teamName) throws DataProviderException;
+    List<Match> getPastMatchesForFT(Integer limit, String teamName) throws DataProviderException;
 
     /**
-     * Get the next upcoming football league match for the input team.
+     * Get list of entered quantity upcoming football league matches for current team
+     * @param limit number of matches to display
      * @param teamName input team
-     * @return A single upcoming match for the team, or null if none available.
+     * @return List of upcoming matches for input team
      * @throws DataProviderException if data source unavailable
      */
-    Match getUpcomingMatchForFT(String teamName) throws DataProviderException;
+    List<Match> getUpcomingMatchesForFT(Integer limit, String teamName) throws DataProviderException;
 }

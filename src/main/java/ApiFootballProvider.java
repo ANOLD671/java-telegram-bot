@@ -9,22 +9,15 @@ import java.net.http.HttpResponse;
 import java.time.LocalDateTime;
 import java.util.*;
 
-
 /**
  * Fetches football match data from TheStatsAPI.
- * Translates English team names from the API into Russian names.
+ * Acts as a dumb data fetcher, returning raw English names.
  */
 public class ApiFootballProvider implements FootballDataProvider {
     private final String apiKey;
     private final HttpClient httpClient;
     private final String BASE_URL = "https://api.thestatsapi.com/api/football";
     private final String RPL_COMP_ID = "comp_5824";
-
-    // Queues to hold matches in memory so we only make 1 API request
-    private final Queue<Match> pastMatchesQueue = new LinkedList<>();
-    private final Queue<Match> upcomingMatchesQueue = new LinkedList<>();
-    private final Queue<Match> pastFTQueue = new LinkedList<>();
-    private final Queue<Match> upcomingFTQueue = new LinkedList<>();
 
     /**
      * Creates the API provider.
@@ -35,65 +28,7 @@ public class ApiFootballProvider implements FootballDataProvider {
         this.apiKey = apiKey;
         this.httpClient = HttpClient.newHttpClient();
     }
-
-    public HttpClient getHttpClient() {
-        return httpClient;
-    }
-
-    public String getApiKey() {
-        return apiKey;
-    }
-
-    /**
-     * Translate API English names to Russian names
-     */
-    private final Map<String, String> EN_TO_RU = Map.ofEntries(
-            Map.entry("Akhmat Grozny", "Ахмат"),
-            Map.entry("Akhmat", "Ахмат"),
-
-            Map.entry("Akron Togliatti", "Акрон"),
-            Map.entry("Akron", "Акрон"),
-
-            Map.entry("Baltika Kaliningrad", "Балтика"),
-            Map.entry("Baltika", "Балтика"),
-
-            Map.entry("CSKA Moscow", "ЦСКА"),
-            Map.entry("CSKA", "ЦСКА"),
-
-            Map.entry("Dinamo Makhachkala", "Динамо Махачкала"),
-
-            Map.entry("Dynamo Moscow", "Динамо"),
-            Map.entry("Dynamo", "Динамо"),
-
-            Map.entry("FC Rostov", "Ростов"),
-            Map.entry("Rostov", "Ростов"),
-
-            Map.entry("FC Spartak Moscow", "Спартак"),
-            Map.entry("Spartak", "Спартак"),
-
-            Map.entry("FK Krasnodar", "Краснодар"),
-            Map.entry("Krasnodar", "Краснодар"),
-
-            Map.entry("Fakel Voronezh", "Факел"),
-            Map.entry("Fakel", "Факел"),
-
-            Map.entry("Krylya Sovetov Samara", "Крылья Советов"),
-            Map.entry("Krylya Sovetov", "Крылья Советов"),
-
-            Map.entry("Lokomotiv Moscow", "Локомотив"),
-            Map.entry("Lokomotiv", "Локомотив"),
-
-            Map.entry("Orenburg", "Оренбург"),
-
-            Map.entry("Rodina Moscow", "Родина"),
-
-            Map.entry("Rubin Kazan", "Рубин"),
-            Map.entry("Rubin", "Рубин"),
-
-            Map.entry("Zenit St. Petersburg", "Зенит"),
-            Map.entry("Zenit", "Зенит")
-    );
-
+//curl.exe "https://api.thestatsapi.com/api/football/matches?competition_id=comp_5824&status=finished&per_page=50" -H "Authorization: Bearer YOUR_KEY"
     /**
      * It sends the request. If the API says "Success" (200), it returns the raw JSON text.
      * If anything goes wrong (no internet, wrong key, API down), it throws DataProviderException
@@ -117,7 +52,7 @@ public class ApiFootballProvider implements FootballDataProvider {
                 String errorMessage = "API returned status: " + statusCode;
                 throw new DataProviderException(errorMessage);
             }
-            return response.body(); // Simplified to fix redundant local variable warning
+            return response.body();
         } catch (DataProviderException e) {
             throw e;
         } catch (Exception e) {
@@ -128,7 +63,6 @@ public class ApiFootballProvider implements FootballDataProvider {
 
     /**
      * takes one match from the API (a JSON object) and turns it into your Match Java object.
-     * gets the English name, looks it up in our dictionary (EN_TO_RU), and gets the Russian name
      * */
     private Match toMatch(JsonObject node) {
         JsonElement idElement = node.get("id");
@@ -147,15 +81,6 @@ public class ApiFootballProvider implements FootballDataProvider {
         JsonElement awayNameElement = awayTeamObj.get("name");
         String awayEn = awayNameElement.getAsString();
 
-        String homeRu = homeEn;
-        if (EN_TO_RU.containsKey(homeEn)) {
-            homeRu = EN_TO_RU.get(homeEn);
-        }
-        String awayRu = awayEn;
-        if (EN_TO_RU.containsKey(awayEn)) {
-            awayRu = EN_TO_RU.get(awayEn);
-        }
-
         JsonObject score = node.getAsJsonObject("score");
 
         Integer homeScore = null;
@@ -170,84 +95,68 @@ public class ApiFootballProvider implements FootballDataProvider {
             awayScore = awayScoreElement.getAsInt();
         }
 
-        return new Match(id, homeRu, awayRu, date, homeScore, awayScore); // Simplified to fix redundant local variable warning
+        return new Match(id, homeEn, awayEn, date, homeScore, awayScore);
     }
 
     /**
      * It opens the JSON text and finds the "data" array.
-     * It goes through that array one item at a time.
+     * It goes through that array one item at a time and turns them into a List.
      * */
-    private void loadMatchesToQueue(String json, Queue<Match> queue) {
+    private List<Match> parseMatches(String json) {
         JsonElement rootElement = JsonParser.parseString(json);
         JsonObject rootObject = rootElement.getAsJsonObject();
 
         JsonElement dataElement = rootObject.get("data");
         JsonArray dataArray = dataElement.getAsJsonArray();
 
+        List<Match> matches = new ArrayList<>();
+
         for (int i = 0; i < dataArray.size(); i++) {
             JsonElement oneMatchElement = dataArray.get(i);
             JsonObject oneMatchObject = oneMatchElement.getAsJsonObject();
             Match match = toMatch(oneMatchObject);
-            queue.add(match);
+            matches.add(match);
         }
+        return matches;
     }
 
     /**
      * status=finished: Tells the API "give me matches that already happened."
      * */
     @Override
-    public Match getPastMatch() throws DataProviderException {
-        if (pastMatchesQueue.isEmpty()) {
-            String json = fetchJson("/matches?competition_id=" + RPL_COMP_ID + "&status=finished&per_page=10");
-            loadMatchesToQueue(json, pastMatchesQueue);
-
-            // Spec requires oldest first
-            List<Match> list = new ArrayList<>(pastMatchesQueue);
-            Collections.reverse(list);
-            pastMatchesQueue.clear();
-            pastMatchesQueue.addAll(list);
-        }
-        return pastMatchesQueue.poll();
+    public List<Match> getPastMatches(Integer limit) throws DataProviderException {
+        String json = fetchJson("/matches?competition_id=" + RPL_COMP_ID + "&status=finished&per_page=" + limit);
+        List<Match> matches = parseMatches(json);
+        Collections.reverse(matches);
+        return matches;
     }
 
     /**
-     * status=scheduled means "matches that haven't happened yet
+     * status=scheduled means "matches that haven't happened yet"
      * */
     @Override
-    public Match getUpcomingMatch() throws DataProviderException {
-        if (upcomingMatchesQueue.isEmpty()) {
-            String json = fetchJson("/matches?competition_id=" + RPL_COMP_ID + "&status=scheduled&per_page=10");
-            loadMatchesToQueue(json, upcomingMatchesQueue);
-        }
-        return upcomingMatchesQueue.poll();
+    public List<Match> getUpcomingMatches(Integer limit) throws DataProviderException {
+        String json = fetchJson("/matches?competition_id=" + RPL_COMP_ID + "&status=scheduled&per_page=" + limit);
+        return parseMatches(json);
     }
 
     /**
      * per_page=50 ,we need to filter for one specific team.
      * */
     @Override
-    public Match getPastMatchForFT(String teamName) throws DataProviderException {
-        if (pastFTQueue.isEmpty()) {
-            String json = fetchJson("/matches?competition_id=" + RPL_COMP_ID + "&status=finished&per_page=50");
-            loadMatchesToQueue(json, pastFTQueue);
-
-            List<Match> list = new ArrayList<>(pastFTQueue);
-            Collections.reverse(list);
-            pastFTQueue.clear();
-            pastFTQueue.addAll(list);
-        }
-        return pastFTQueue.poll();
+    public List<Match> getPastMatchesForFT(Integer limit, String teamName) throws DataProviderException {
+        String json = fetchJson("/matches?competition_id=" + RPL_COMP_ID + "&status=finished&per_page=50");
+        List<Match> matches = parseMatches(json);
+        Collections.reverse(matches);
+        return matches;
     }
 
     /**
      * it fetches scheduled matches instead of finished ones
      * */
     @Override
-    public Match getUpcomingMatchForFT(String teamName) throws DataProviderException {
-        if (upcomingFTQueue.isEmpty()) {
-            String json = fetchJson("/matches?competition_id=" + RPL_COMP_ID + "&status=scheduled&per_page=50");
-            loadMatchesToQueue(json, upcomingFTQueue);
-        }
-        return upcomingFTQueue.poll();
+    public List<Match> getUpcomingMatchesForFT(Integer limit, String teamName) throws DataProviderException {
+        String json = fetchJson("/matches?competition_id=" + RPL_COMP_ID + "&status=scheduled&per_page=50");
+        return parseMatches(json);
     }
 }
