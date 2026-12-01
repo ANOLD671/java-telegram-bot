@@ -1,4 +1,3 @@
-import io.github.cdimascio.dotenv.Dotenv;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
@@ -31,17 +30,28 @@ public class TelegramBot extends TelegramLongPollingBot {
             String text = update.getMessage().getText();
             long chatId = update.getMessage().getChatId();
 
-            String reply = logic.handle(userId, userName, text);
+            BotResponse response = logic.handle(userId, userName, text);
+            StringBuilder finalMessage = new StringBuilder(response.getText());
 
-            sendText(chatId, reply);
+            if (response.getMatches() != null) {
+                if (response.getMatches().isEmpty()) {
+                    finalMessage.append("No matches found❌");
+                } else {
+                    finalMessage.append("\n");
+                    for (Match m : response.getMatches()) {
+                        finalMessage.append(m.displayMatch()).append("\n\n");
+                    }
+                }
+            }
+            sendText(chatId, finalMessage.toString().trim());
         }
     }
 
     /**
-     * This method sending text to user by chatID
+     * This method sends text to the user by chatID
      *
-     * @param chatId
-     * @param text
+     * @param chatId The ID of the chat
+     * @param text The message to send
      */
     private void sendText(long chatId, String text) {
         SendMessage sm = SendMessage.builder()

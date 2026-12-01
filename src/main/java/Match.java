@@ -4,7 +4,6 @@ import java.time.format.DateTimeFormatter;
 /**
  * Represents a match information. Participants teams in match, match date, score
  */
-
 public class Match {
     /**
      * Match ID
@@ -37,9 +36,13 @@ public class Match {
         this.date = date;
         this.homeTeamScore = homeTeamScore;
         this.awayTeamScore = awayTeamScore;
-        this.id = id;
     }
 
+    /**
+     * Match ID getter
+     * @return {@link String} Match ID
+     */
+    public String getId() {return id;}
     /**
      * Home Team getter
      * @return {@link String} Home Team
@@ -51,13 +54,13 @@ public class Match {
      */
     public String getAwayTeam() {return awayTeam;}
     /**
-     * Match date getter. Format
-     * @return {@link String} YYYY-MM-DD'T'HH:MM
+     * Match date getter.
+     * @return {@link LocalDateTime} Match date
      */
     public LocalDateTime getDate() {return date;}
     /**
      * Away Team Score getter
-     * @return {@link Integer} Away Tean Score
+     * @return {@link Integer} Away Team Score
      */
     public Integer getAwayScore() {return awayTeamScore;}
     /**
@@ -73,14 +76,16 @@ public class Match {
 
     /**
      *
-     * @return {@link String} formated match information with emoji
+     * @return {@link String} formatted match information with emoji
      */
     public String displayMatch() {
         if (homeTeamScore != null && awayTeamScore != null) {
-            return "📅 " + date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) + "\n" +
+            DateTimeFormatter pastFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+            return "📅 " + date.format(pastFormatter) + "\n" +
                     homeTeam + " " + homeTeamScore + " : " + awayTeamScore + " " + awayTeam;
         } else {
-            return "📅 " + date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")) + "\n" +
+            DateTimeFormatter upcomingFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+            return "📅 " + date.format(upcomingFormatter) + "\n" +
                     homeTeam + " - " + awayTeam;
         }
     }

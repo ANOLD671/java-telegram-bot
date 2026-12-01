@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class LogicTest {
 
     private Logic logic;
+    private ApiFootballProvider provider;
     private UserRepository userRepository;
     private final long TEST_USER_ID = 123456789L;
     private final String TEST_USER_NAME = "Arnold";
