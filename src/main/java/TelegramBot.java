@@ -30,10 +30,7 @@ public class TelegramBot extends TelegramLongPollingBot {
             String text = update.getMessage().getText();
             long chatId = update.getMessage().getChatId();
 
-            // 1. Get the universal response from Logic
             BotResponse response = logic.handle(userId, userName, text);
-
-            // 2. Format it for Telegram
             StringBuilder finalMessage = new StringBuilder(response.getText());
 
             if (response.getMatches() != null) {
@@ -46,8 +43,6 @@ public class TelegramBot extends TelegramLongPollingBot {
                     }
                 }
             }
-
-            // 3. Send to Telegram
             sendText(chatId, finalMessage.toString().trim());
         }
     }

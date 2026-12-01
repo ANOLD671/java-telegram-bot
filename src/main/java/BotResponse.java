@@ -18,10 +18,18 @@ public class BotResponse {
         this.matches = matches;
     }
 
+    /**
+     * return response's text
+     * @return response's text
+     */
     public String getText() {
         return text;
     }
 
+    /**
+     * return response's matches
+     * @return response matches
+     */
     public List<Match> getMatches() {
         return matches;
     }
