@@ -209,8 +209,8 @@ public class LogicTest {
      * Tests filtering and formatting of the 4 past matches for the user's favorite team.
      */
     @Test
-    public void testPastMatchesForFTCommand_WithFavoriteTeam() {
-        logic.handle(TEST_USER_ID, TEST_USER_NAME, "/setteam Динамо Москва");
+    public void testPastMatchesForFTCommand() {
+        logic.handle(TEST_USER_ID, TEST_USER_NAME, "/setteam Зенит");
 
         String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatchesForFT");
 
@@ -227,8 +227,8 @@ public class LogicTest {
      * Tests filtering and formatting of the 4 upcoming matches for the user's favorite team.
      */
     @Test
-    public void testUpcomingMatchesForFTCommand_WithFavoriteTeam() {
-        logic.handle(TEST_USER_ID, TEST_USER_NAME, "/setteam Динамо Москва");
+    public void testUpcomingMatchesForFTCommand() {
+        logic.handle(TEST_USER_ID, TEST_USER_NAME, "/setteam Зенит");
 
         String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatchesForFT");
 
