@@ -4,8 +4,11 @@ import java.time.format.DateTimeFormatter;
 /**
  * Represents a match information. Participants teams in match, match date, score
  */
-
 public class Match {
+    /**
+     * Match ID
+     */
+    private final String id;
     /**
      * Home team's name
      */
@@ -27,7 +30,7 @@ public class Match {
      */
     private final Integer awayTeamScore;
 
-    public Match(String homeTeam, String awayTeam, LocalDateTime date, Integer homeTeamScore, Integer awayTeamScore) {
+    public Match(String id, String homeTeam, String awayTeam, LocalDateTime date, Integer homeTeamScore, Integer awayTeamScore) {
         this.homeTeam = homeTeam;
         this.awayTeam = awayTeam;
         this.date = date;
@@ -35,6 +38,11 @@ public class Match {
         this.awayTeamScore = awayTeamScore;
     }
 
+    /**
+     * Match ID getter
+     * @return {@link String} Match ID
+     */
+    public String getId() {return id;}
     /**
      * Home Team getter
      * @return {@link String} Home Team
@@ -46,24 +54,29 @@ public class Match {
      */
     public String getAwayTeam() {return awayTeam;}
     /**
-     * Match date getter. Format
-     * @return {@link String} YYYY-MM-DD'T'HH:MM
+     * Match date getter.
+     * @return {@link LocalDateTime} Match date
      */
     public LocalDateTime getDate() {return date;}
     /**
      * Away Team Score getter
-     * @return {@link Integer} Away Tean Score
+     * @return {@link Integer} Away Team Score
      */
-    public Integer getAwayTeamScore() {return awayTeamScore;}
+    public Integer getAwayScore() {return awayTeamScore;}
     /**
      * Home Team Score getter
      * @return {@link Integer} Home Team Score
      */
-    public Integer getHomeTeamScore() {return homeTeamScore;}
+    public Integer getHomeScore() {return homeTeamScore;}
+    /**
+     * Match ID getter
+     * @return {@link String} Match ID
+     */
+    public String getId() {return id;}
 
     /**
      *
-     * @return {@link String} formated match information with emoji
+     * @return {@link String} formatted match information with emoji
      */
     public String displayMatch() {
         if (homeTeamScore != null && awayTeamScore != null) {
