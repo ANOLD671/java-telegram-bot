@@ -14,7 +14,6 @@ public class Main {
         String username = dotenv.get("BOT_USERNAME");
         String apiKey = dotenv.get("THESTATS_API_KEY");
 
-
         if (token == null || token.trim().isEmpty() || username == null || username.trim().isEmpty() || apiKey == null ) {
             System.out.println("BOT_TOKEN or BOT_USERNAME is missing. Exiting gracefully.");
             return;
