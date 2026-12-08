@@ -1,147 +1,53 @@
+import java.time.LocalDateTime;
+import java.util.List;
+
 /**
- * Fake implementation of ApiFootballProvider for unit testing without real network calls.
+ * Fake implementation of {@link FootballDataProvider} with predefined match data
+ * for testing {@link Logic} without network calls.
  */
-public class FakeApiFootballProvider extends ApiFootballProvider {
-
-    private final boolean shouldFail;
-
-    private final String PAST_MATCHES_JSON = """
-            {
-              "data": [
-                {
-                  "id": "7",
-                  "utc_date": "2026-03-25T19:00:00Z",
-                  "home_team": { "name": "Zenit St. Petersburg" },
-                  "away_team": { "name": "Akhmat Grozny" },
-                  "score": { "home": 3, "away": 1 }
-                },
-                {
-                  "id": "6",
-                  "utc_date": "2026-03-20T19:00:00Z",
-                  "home_team": { "name": "Dynamo Moscow" },
-                  "away_team": { "name": "Zenit St. Petersburg" },
-                  "score": { "home": 1, "away": 2 }
-                },
-                {
-                  "id": "5",
-                  "utc_date": "2026-03-15T20:30:00Z",
-                  "home_team": { "name": "Zenit St. Petersburg" },
-                  "away_team": { "name": "Rubin Kazan" },
-                  "score": { "home": 4, "away": 0 }
-                },
-                {
-                  "id": "4",
-                  "utc_date": "2026-03-12T18:00:00Z",
-                  "home_team": { "name": "FK Krasnodar" },
-                  "away_team": { "name": "FC Rostov" },
-                  "score": { "home": 2, "away": 0 }
-                },
-                {
-                  "id": "3",
-                  "utc_date": "2026-03-10T17:45:00Z",
-                  "home_team": { "name": "Fakel Voronezh" },
-                  "away_team": { "name": "Zenit St. Petersburg" },
-                  "score": { "home": 0, "away": 3 }
-                },
-                {
-                  "id": "2",
-                  "utc_date": "2026-03-05T19:00:00Z",
-                  "home_team": { "name": "CSKA Moscow" },
-                  "away_team": { "name": "Lokomotiv Moscow" },
-                  "score": { "home": 1, "away": 1 }
-                },
-                {
-                  "id": "1",
-                  "utc_date": "2026-03-01T16:00:00Z",
-                  "home_team": { "name": "Zenit St. Petersburg" },
-                  "away_team": { "name": "FC Spartak Moscow" },
-                  "score": { "home": 2, "away": 1 }
-                }
-              ]
-            }
-            """;
-
-    private final String UPCOMING_MATCHES_JSON = """
-            {
-              "data": [
-                {
-                  "id": "11",
-                  "utc_date": "2026-10-01T19:00:00Z",
-                  "home_team": { "name": "CSKA Moscow" },
-                  "away_team": { "name": "FC Spartak Moscow" },
-                  "score": { "home": null, "away": null }
-                },
-                {
-                  "id": "12",
-                  "utc_date": "2026-10-05T20:30:00Z",
-                  "home_team": { "name": "Zenit St. Petersburg" },
-                  "away_team": { "name": "FK Krasnodar" },
-                  "score": { "home": null, "away": null }
-                },
-                {
-                  "id": "13",
-                  "utc_date": "2026-10-10T19:00:00Z",
-                  "home_team": { "name": "Lokomotiv Moscow" },
-                  "away_team": { "name": "Zenit St. Petersburg" },
-                  "score": { "home": null, "away": null }
-                },
-                {
-                  "id": "14",
-                  "utc_date": "2026-10-12T17:45:00Z",
-                  "home_team": { "name": "Fakel Voronezh" },
-                  "away_team": { "name": "Rubin Kazan" },
-                  "score": { "home": null, "away": null }
-                },
-                {
-                  "id": "15",
-                  "utc_date": "2026-10-15T18:00:00Z",
-                  "home_team": { "name": "Zenit St. Petersburg" },
-                  "away_team": { "name": "FC Rostov" },
-                  "score": { "home": null, "away": null }
-                },
-                {
-                  "id": "16",
-                  "utc_date": "2026-10-20T19:00:00Z",
-                  "home_team": { "name": "Dynamo Moscow" },
-                  "away_team": { "name": "Zenit St. Petersburg" },
-                  "score": { "home": null, "away": null }
-                },
-                {
-                  "id": "17",
-                  "utc_date": "2026-10-25T16:00:00Z",
-                  "home_team": { "name": "Zenit St. Petersburg" },
-                  "away_team": { "name": "Orenburg" },
-                  "score": { "home": null, "away": null }
-                }
-              ]
-            }
-            """;
+public class FakeApiFootballProvider implements FootballDataProvider {
 
     /**
-     * Creates a working fake provider.
+     * constant list of past matches
      */
-    public FakeApiFootballProvider() {
-        this(false);
-    }
-
+    private final List<Match> pastMatches = List.of(
+            new Match("101", "Dynamo Moscow", "FC Spartak Moscow", LocalDateTime.of(2026, 3, 1, 16, 0), 0, 0),
+            new Match("102", "Fakel Voronezh", "Dynamo Moscow", LocalDateTime.of(2026, 3, 5, 17, 45), 0, 3),
+            new Match("103", "CSKA Moscow", "FC Spartak Moscow", LocalDateTime.of(2026, 3, 10, 19, 0), 1, 1),
+            new Match("104", "Dynamo Moscow", "Zenit St. Petersburg", LocalDateTime.of(2026, 3, 12, 20, 30), 2, 1),
+            new Match("105", "FC Rostov", "Dynamo Moscow", LocalDateTime.of(2026, 3, 15, 18, 0), 1, 2),
+            new Match("106", "Dynamo Moscow", "Rubin Kazan", LocalDateTime.of(2026, 3, 20, 19, 0), 4, 0)
+    );
     /**
-     * Creates a fake provider that can simulate API failures.
-     *
-     * @param shouldFail if true, fetchJson throws DataProviderException
+     * constant list of upcoming matches
      */
-    public FakeApiFootballProvider(boolean shouldFail) {
-        super("fake-api-key");
-        this.shouldFail = shouldFail;
+    private final List<Match> upcomingMatches = List.of(
+            new Match("201", "FK Krasnodar", "Fakel Voronezh", LocalDateTime.of(2026, 10, 1, 17, 45), null, null),
+            new Match("202", "Dynamo Moscow", "FC Spartak Moscow", LocalDateTime.of(2026, 10, 5, 20, 30), null, null),
+            new Match("203", "Zenit St. Petersburg", "Dynamo Moscow", LocalDateTime.of(2026, 10, 10, 19, 0), null, null),
+            new Match("204", "CSKA Moscow", "Lokomotiv Moscow", LocalDateTime.of(2026, 10, 12, 18, 0), null, null),
+            new Match("205", "Dynamo Moscow", "Fakel Voronezh", LocalDateTime.of(2026, 10, 15, 17, 45), null, null),
+            new Match("206", "Rubin Kazan", "Dynamo Moscow", LocalDateTime.of(2026, 10, 20, 19, 0), null, null),
+            new Match("207", "Dynamo Moscow", "FC Rostov", LocalDateTime.of(2026, 10, 25, 16, 0), null, null)
+    );
+
+    @Override
+    public List<Match> getPastMatches(Integer limit) throws DataProviderException {
+        return pastMatches.stream().limit(limit).toList();
     }
 
     @Override
-    protected String fetchJson(String endpoint) throws DataProviderException {
-        if (shouldFail) {
-            throw new DataProviderException("Simulated API failure");
-        }
-        if (endpoint.contains("status=finished")) {
-            return PAST_MATCHES_JSON;
-        }
-        return UPCOMING_MATCHES_JSON;
+    public List<Match> getUpcomingMatches(Integer limit) throws DataProviderException {
+        return upcomingMatches.stream().limit(limit).toList();
+    }
+
+    @Override
+    public List<Match> getPastMatchesForFT(Integer limit, String teamName) throws DataProviderException {
+        return pastMatches;
+    }
+
+    @Override
+    public List<Match> getUpcomingMatchesForFT(Integer limit, String teamName) throws DataProviderException {
+        return upcomingMatches;
     }
 }
