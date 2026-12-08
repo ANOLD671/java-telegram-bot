@@ -3,7 +3,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.List;
 
 /**
  * Unit tests for Logic and ApiFootballProvider.
@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class LogicTest {
 
     private Logic logic;
-    private ApiFootballProvider provider;
     private UserRepository userRepository;
     private final long TEST_USER_ID = 123456789L;
     private final String TEST_USER_NAME = "Arnold";
@@ -121,9 +120,6 @@ public class LogicTest {
             }
             """;
 
-    /**
-     * Initializes UserRepository, stubbed ApiFootballProvider, and Logic before each test.
-     */
     @BeforeEach
     public void setUp() {
         userRepository = new UserRepository();
@@ -140,105 +136,78 @@ public class LogicTest {
     }
 
     /**
-     * Tests parsing, team name translation, chronological reversing, and queue caching for past matches.
+     * Tests /pastMatches command: parsing, chronological reversing, and team name translation.
      */
     @Test
-    public void testGetPastMatch_ParsesTranslatesReversesAndCaches() {
-        AtomicInteger apiCallsCount = new AtomicInteger(0);
+    public void testPastMatchesCommand() {
+        BotResponse response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatches");
 
-        ApiFootballProvider provider = new ApiFootballProvider("fake-key") {
-            @Override
-            protected String fetchJson(String endpoint) {
-                apiCallsCount.incrementAndGet();
-                return PAST_MATCHES_JSON;
-            }
-        };
+        Assertions.assertEquals("📅 Past matches:\n", response.getText());
+        Assertions.assertEquals(6, response.getMatches().size());
 
-        Match first = provider.getPastMatch();
-        Assertions.assertNotNull(first);
-        Assertions.assertEquals("Динамо Москва", first.getHomeTeam());
-        Assertions.assertEquals("Спартак Москва", first.getAwayTeam());
+        Match first = response.getMatches().get(0);
+        Assertions.assertEquals("Динамо", first.getHomeTeam());
+        Assertions.assertEquals("Спартак", first.getAwayTeam());
         Assertions.assertEquals(LocalDateTime.of(2026, 3, 1, 16, 0), first.getDate());
         Assertions.assertEquals(0, first.getHomeScore());
         Assertions.assertEquals(0, first.getAwayScore());
 
-        Match second = provider.getPastMatch();
-        Assertions.assertNotNull(second);
+        Match second = response.getMatches().get(1);
         Assertions.assertEquals("Факел", second.getHomeTeam());
-        Assertions.assertEquals("Динамо Москва", second.getAwayTeam());
+        Assertions.assertEquals("Динамо", second.getAwayTeam());
 
-        Match third = provider.getPastMatch();
-        Assertions.assertNotNull(third);
+        Match third = response.getMatches().get(2);
         Assertions.assertEquals("ЦСКА", third.getHomeTeam());
-        Assertions.assertEquals("Спартак Москва", third.getAwayTeam());
-
-        Assertions.assertEquals(1, apiCallsCount.get(), "Only one API request should be made");
+        Assertions.assertEquals("Спартак", third.getAwayTeam());
     }
 
     /**
-     * Tests parsing of null scores, order preservation, and queue caching for upcoming matches.
+     * Tests /upcomingMatches command: null scores, order preservation, and team name translation.
      */
     @Test
-    public void testGetUpcomingMatch_ParsesNullScoresAndPreservesOrder() {
-        AtomicInteger apiCallsCount = new AtomicInteger(0);
+    public void testUpcomingMatchesCommand() {
+        BotResponse response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatches");
 
-        ApiFootballProvider provider = new ApiFootballProvider("fake-key") {
-            @Override
-            protected String fetchJson(String endpoint) {
-                apiCallsCount.incrementAndGet();
-                return UPCOMING_MATCHES_JSON;
-            }
-        };
+        Assertions.assertEquals("📅 Upcoming matches:\n", response.getText());
+        Assertions.assertEquals(7, response.getMatches().size());
 
-        Match first = provider.getUpcomingMatch();
-        Assertions.assertNotNull(first);
+        Match first = response.getMatches().get(0);
         Assertions.assertEquals("Краснодар", first.getHomeTeam());
         Assertions.assertEquals("Факел", first.getAwayTeam());
         Assertions.assertNull(first.getHomeScore());
         Assertions.assertNull(first.getAwayScore());
 
-        Match second = provider.getUpcomingMatch();
-        Assertions.assertNotNull(second);
-        Assertions.assertEquals("Динамо Москва", second.getHomeTeam());
-        Assertions.assertEquals("Спартак Москва", second.getAwayTeam());
-
-        Assertions.assertEquals(1, apiCallsCount.get(), "Queue should prevent repeated API requests");
+        Match second = response.getMatches().get(1);
+        Assertions.assertEquals("Динамо", second.getHomeTeam());
+        Assertions.assertEquals("Спартак", second.getAwayTeam());
     }
 
     /**
-     * Tests filtering and formatting of the 4 past matches for the user's favorite team.
+     * Tests filtering and formatting of the past matches for the user's favorite team.
      */
     @Test
     public void testPastMatchesForFTCommand() {
         logic.handle(TEST_USER_ID, TEST_USER_NAME, "/setteam Зенит");
 
-        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatchesForFT");
+        BotResponse response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatchesForFT");
 
-        String expectedResponse =
-                "📅 01.03.2026\nДинамо Москва 0 : 0 Спартак Москва\n\n" +
-                        "📅 05.03.2026\nФакел 0 : 3 Динамо Москва\n\n" +
-                        "📅 12.03.2026\nДинамо Москва 2 : 1 Зенит\n\n" +
-                        "📅 15.03.2026\nРостов 1 : 2 Динамо Москва";
-
-        Assertions.assertEquals(expectedResponse, response, "Incorrect filtered output for /pastMatchesForFT");
+        Assertions.assertEquals("past matches of your favorite team Зенит:\n", response.getText());
+        Assertions.assertEquals(1, response.getMatches().size());
+        Assertions.assertEquals("📅 12.03.2026\nДинамо 2 : 1 Зенит", response.getMatches().get(0).displayMatch(), "Incorrect filtered output for /pastMatchesForFT");
     }
 
     /**
-     * Tests filtering and formatting of the 4 upcoming matches for the user's favorite team.
+     * Tests filtering and formatting of the upcoming matches for the user's favorite team.
      */
     @Test
     public void testUpcomingMatchesForFTCommand() {
         logic.handle(TEST_USER_ID, TEST_USER_NAME, "/setteam Зенит");
 
-        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatchesForFT");
+        BotResponse response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatchesForFT");
 
-        String expectedResponse =
-                "📅 05.10.2026 20:30\nДинамо Москва - Спартак Москва\n\n" +
-                        "📅 10.10.2026 19:00\nЗенит - Динамо Москва\n\n" +
-                        "📅 15.10.2026 17:45\nДинамо Москва - Факел\n\n" +
-                        "📅 20.10.2026 19:00\nРубин - Динамо Москва";
-
-        Assertions.assertEquals(expectedResponse, response, "Incorrect filtered output for /upcomingMatchesForFT");
+        Assertions.assertEquals("upcoming matches of your favorite team Зенит:\n", response.getText());
+        Assertions.assertEquals(1, response.getMatches().size());
+        Assertions.assertEquals("📅 10.10.2026 19:00\nЗенит - Динамо", response.getMatches().get(0).displayMatch(), "Incorrect filtered output for /upcomingMatchesForFT");
     }
 
     /**
@@ -246,11 +215,11 @@ public class LogicTest {
      */
     @Test
     public void testMatchesForFTCommand_WithoutFavoriteTeam() {
-        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatchesForFT");
+        BotResponse response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatchesForFT");
 
         String expectedResponse = "You have not selected a favorite team.\nType /setteam <TeamName> to select favorite team";
 
-        Assertions.assertEquals(expectedResponse, response, "The bot must require a team to be selected");
+        Assertions.assertEquals(expectedResponse, response.getText(), "The bot must require a team to be selected");
     }
 
     /**
@@ -264,13 +233,9 @@ public class LogicTest {
                 throw new DataProviderException("Network Error");
             }
         };
-
-        Assertions.assertThrows(DataProviderException.class, brokenProvider::getPastMatch);
-        Assertions.assertThrows(DataProviderException.class, brokenProvider::getUpcomingMatch);
-
         Logic brokenLogic = new Logic(userRepository, brokenProvider);
-        String response = brokenLogic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatches");
+        BotResponse response = brokenLogic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatches");
 
-        Assertions.assertEquals("The service is temporarily unavailable; please try again later.", response);
+        Assertions.assertEquals("The service is temporarily unavailable; please try again later.", response.getText());
     }
 }
