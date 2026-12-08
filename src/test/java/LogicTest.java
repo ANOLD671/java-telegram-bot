@@ -1,136 +1,153 @@
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 /**
- * Unit tests for the Logic class.
+ * Strict unit tests for Logic and ApiFootballProvider using FakeApiFootballProvider.
  */
 public class LogicTest {
 
     private Logic logic;
+    private FakeApiFootballProvider fakeProvider;
     private UserRepository userRepository;
     private final long TEST_USER_ID = 123456789L;
     private final String TEST_USER_NAME = "Arnold";
-    private MockFootballProvider matchProvider;
 
-    /**
-     * initialize Logic and UserRepository
-     */
 
     @BeforeEach
     public void setUp() {
         userRepository = new UserRepository();
-        matchProvider = new MockFootballProvider();
-        logic = new Logic(userRepository, matchProvider);
+        fakeProvider = new FakeApiFootballProvider();
+        logic = new Logic(userRepository, fakeProvider);
     }
 
     /**
-     * Testing /pastMatches
+     * Tests /pastMatches command output: translation, chronological order, and formatting.
      */
     @Test
     public void testPastMatchesCommand() {
         String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatches");
 
-        String expectedResponse =
-                "📅 25.04.2025\nЦСКА 2 : 2 Спартак Москва\n\n" +
-                        "📅 12.03.2026\nЛокомотив Москва 0 : 0 Зенит\n\n" +
-                        "📅 01.10.2026\nКраснодар 3 : 0 Факел\n\n" +
-                        "📅 25.04.2025\nЦСКА 2 : 2 Спартак Москва\n\n" +
-                        "📅 12.03.2026\nЛокомотив Москва 0 : 0 Зенит\n\n" +
-                        "📅 01.10.2026\nКраснодар 3 : 0 Факел\n\n" +
-                        "📅 01.10.2026\nКраснодар 3 : 0 Факел";
+        String expected =
+                "📅 01.03.2026\nЗенит 2 : 1 Спартак\n\n" +
+                "📅 05.03.2026\nЦСКА 1 : 1 Локомотив\n\n" +
+                "📅 10.03.2026\nФакел 0 : 3 Зенит\n\n" +
+                "📅 12.03.2026\nКраснодар 2 : 0 Ростов\n\n" +
+                "📅 15.03.2026\nЗенит 4 : 0 Рубин\n\n" +
+                "📅 20.03.2026\nДинамо 1 : 2 Зенит\n\n" +
+                "📅 25.03.2026\nЗенит 3 : 1 Ахмат";
 
-        assertEquals(expectedResponse, response, "Incorrect output for /pastMatches");
+        Assertions.assertEquals(expected, response);
     }
 
     /**
-     * Testing /upcomingMatches
+     * Tests /upcomingMatches command output: translation, null scores, and formatting.
      */
     @Test
     public void testUpcomingMatchesCommand() {
         String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatches");
 
-        String expectedResponse =
-                "📅 25.04.2025 19:00\nДинамо Москва - Спартак Москва\n\n" +
-                        "📅 12.03.2026 20:30\nЛокомотив Москва - Зенит\n\n" +
-                        "📅 01.10.2026 17:45\nКраснодар - Факел\n\n" +
-                        "📅 25.04.2025 19:00\nЦСКА - Спартак Москва\n\n" +
-                        "📅 12.03.2026 20:30\nЛокомотив Москва - Зенит\n\n" +
-                        "📅 01.10.2026 17:45\nКраснодар - Факел\n\n" +
-                        "📅 01.10.2026 17:45\nКраснодар - Факел";
+        String expected =
+                "📅 01.10.2026 19:00\nЦСКА - Спартак\n\n" +
+                "📅 05.10.2026 20:30\nЗенит - Краснодар\n\n" +
+                "📅 10.10.2026 19:00\nЛокомотив - Зенит\n\n" +
+                "📅 12.10.2026 17:45\nФакел - Рубин\n\n" +
+                "📅 15.10.2026 18:00\nЗенит - Ростов\n\n" +
+                "📅 20.10.2026 19:00\nДинамо - Зенит\n\n" +
+                "📅 25.10.2026 16:00\nЗенит - Оренбург";
 
-        assertEquals(expectedResponse, response, "Incorrect output for /upcomingMatches");
+        Assertions.assertEquals(expected, response);
     }
 
     /**
-     * Testing /pastMatchesForFT
+     * Tests /pastMatchesForFT command: filters only favorite team matches and limits to 4.
      */
     @Test
-    public void testPastMatchesForFTCommand_WithFavoriteTeam() {
-        logic.handle(TEST_USER_ID, TEST_USER_NAME, "/setteam Динамо Москва");
+    public void testPastMatchesForFTCommand() {
+        logic.handle(TEST_USER_ID, TEST_USER_NAME, "/setteam Зенит");
 
         String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatchesForFT");
 
-        String expectedResponse =
-                "📅 25.04.2025\nДинамо Москва 0 : 0 Спартак Москва\n\n" +
-                        "📅 12.03.2026\nДинамо Москва 1 : 1 Зенит\n\n" +
-                        "📅 01.10.2026\nДинамо Москва 2 : 2 Факел\n\n" +
-                        "📅 25.04.2025\nЦСКА 2 : 2 Спартак Москва";
+        String expected =
+                "📅 01.03.2026\nЗенит 2 : 1 Спартак\n\n" +
+                "📅 10.03.2026\nФакел 0 : 3 Зенит\n\n" +
+                "📅 15.03.2026\nЗенит 4 : 0 Рубин\n\n" +
+                "📅 20.03.2026\nДинамо 1 : 2 Зенит";
 
-        assertEquals(expectedResponse, response, "Incorrect result for /pastMatchesForFT");
+        Assertions.assertEquals(expected, response);
     }
 
     /**
-     * Testing /upcomingMatchesForFT
+     * Tests /upcomingMatchesForFT command: filters only favorite team matches and limits to 4.
      */
     @Test
-    public void testUpcomingMatchesForFTCommand_WithFavoriteTeam() {
-        logic.handle(TEST_USER_ID, TEST_USER_NAME, "/setteam Динамо Москва");
+    public void testUpcomingMatchesForFTCommand() {
+        logic.handle(TEST_USER_ID, TEST_USER_NAME, "/setteam Зенит");
 
         String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatchesForFT");
 
-        String expectedResponse =
-                "📅 25.04.2025 19:00\nДинамо Москва - Спартак Москва\n\n" +
-                        "📅 12.03.2026 20:30\nДинамо Москва - Зенит\n\n" +
-                        "📅 01.10.2026 17:45\nДинамо Москва - Факел\n\n" +
-                        "📅 25.04.2025 19:00\nЦСКА - Спартак Москва";
+        String expected =
+                "📅 05.10.2026 20:30\nЗенит - Краснодар\n\n" +
+                "📅 10.10.2026 19:00\nЛокомотив - Зенит\n\n" +
+                "📅 15.10.2026 18:00\nЗенит - Ростов\n\n" +
+                "📅 20.10.2026 19:00\nДинамо - Зенит";
 
-        assertEquals(expectedResponse, response, "Incorrect output for /upcomingMatchesForFT");
+        Assertions.assertEquals(expected, response);
     }
 
     /**
-     * Testing /upcomingMatchesForFT with not selected favorite team
+     * Tests team filtering directly in ApiFootballProvider for both home and away matches.
      */
     @Test
-    public void testMatchesForFTCommand_WithoutFavoriteTeam() {
-        // The user has NOT selected a team; we are requesting matches immediately.
-        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatchesForFT");
+    public void testProviderTeamFilter() throws DataProviderException {
+        List<Match> pastZenit = fakeProvider.getPastMatchesForFT(4, "Зенит");
+        Assertions.assertEquals(4, pastZenit.size());
+        Assertions.assertEquals("Зенит", pastZenit.get(0).getHomeTeam());
+        Assertions.assertEquals("Зенит", pastZenit.get(1).getAwayTeam());
+        Assertions.assertEquals("Зенит", pastZenit.get(2).getHomeTeam());
+        Assertions.assertEquals("Зенит", pastZenit.get(3).getAwayTeam());
 
-        String expectedResponse = "You have not selected a favorite team.\nType /setFavoriteTeam <TeamName> no select favorite team";
+        List<Match> upcomingCska = fakeProvider.getUpcomingMatchesForFT(4, "ЦСКА");
+        Assertions.assertEquals(1, upcomingCska.size());
+        Assertions.assertEquals("ЦСКА", upcomingCska.get(0).getHomeTeam());
+        Assertions.assertEquals("Спартак", upcomingCska.get(0).getAwayTeam());
 
-        assertEquals(expectedResponse, response, "The bot must require a team to be selected.");
+        List<Match> unknownTeam = fakeProvider.getPastMatchesForFT(4, "НесуществующаяКоманда");
+        Assertions.assertEquals(0, unknownTeam.size());
     }
 
     /**
-     * Testing simulated network error situation
+     * Tests requesting favorite team matches when no favorite team is set.
      */
     @Test
-    public void testApiFailureExceptionHandling() {
-        // Network error imitation
-        FootballDataProvider brokenProvider = new FootballDataProvider() {
-            @Override public List<Match> getPastMatches(Integer limit) { throw new DataProviderException("Network Error"); }
-            @Override public List<Match> getUpcomingMatches(Integer limit) { throw new DataProviderException("Network Error"); }
-            @Override public List<Match> getPastMatchesForFT(Integer limit, String teamName) { throw new DataProviderException("Network Error"); }
-            @Override public List<Match> getUpcomingMatchesForFT(Integer limit, String teamName) { throw new DataProviderException("Network Error"); }
-        };
+    public void testMatchesForFTWithoutFavoriteTeam() {
+        String pastResponse = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatchesForFT");
+        Assertions.assertEquals(
+                "You have not selected a favorite team.\nType /setFavoriteTeam <TeamName> o select favorite team",
+                pastResponse
+        );
 
-        Logic brokenLogic = new Logic(userRepository, brokenProvider);
+        String upcomingResponse = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatchesForFT");
+        Assertions.assertEquals(
+                "You have not selected a favorite team.\nType /setFavoriteTeam <TeamName> no select favorite team",
+                upcomingResponse
+        );
+    }
 
-        String response = brokenLogic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatches");
+    /**
+     * Tests graceful error handling when the API provider throws DataProviderException.
+     */
+    @Test
+    public void testApiFailureHandling() {
+        Logic brokenLogic = new Logic(userRepository, new FakeApiFootballProvider(true));
+        brokenLogic.handle(TEST_USER_ID, TEST_USER_NAME, "/setteam Зенит");
 
-        assertEquals("The service is temporarily unavailable; please try again later.", response, "Provider error is not handled correctly");
+        String expected = "The service is temporarily unavailable; please try again later.";
+        Assertions.assertEquals(expected, brokenLogic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatches"));
+        Assertions.assertEquals(expected, brokenLogic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatches"));
+        Assertions.assertEquals(expected, brokenLogic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatchesForFT"));
+        Assertions.assertEquals(expected, brokenLogic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatchesForFT"));
     }
 }

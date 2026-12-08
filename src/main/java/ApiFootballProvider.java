@@ -29,13 +29,6 @@ public class ApiFootballProvider implements FootballDataProvider{
         this.apiKey = apiKey;
         this.httpClient = HttpClient.newHttpClient();
     }
-    public HttpClient getHttpClient() {
-        return httpClient;
-    }
-
-    public String getApiKey() {
-        return apiKey;
-    }
 
     /**
     * Translate API English names to Russian names
@@ -93,7 +86,7 @@ public class ApiFootballProvider implements FootballDataProvider{
     * @return The raw JSON text from the API.
     * @throws DataProviderException If the API fails or network is down.
     * */
-    private String fetchJson(String endpoint) throws DataProviderException {
+    protected String fetchJson(String endpoint) throws DataProviderException {
         try {
             String fullUrl = BASE_URL + endpoint;
             URI uri = URI.create(fullUrl);
