@@ -31,6 +31,7 @@ public class Match {
     private final Integer awayTeamScore;
 
     public Match(String id, String homeTeam, String awayTeam, LocalDateTime date, Integer homeTeamScore, Integer awayTeamScore) {
+        this.id =id;
         this.homeTeam = homeTeam;
         this.awayTeam = awayTeam;
         this.date = date;
@@ -68,11 +69,6 @@ public class Match {
      * @return {@link Integer} Home Team Score
      */
     public Integer getHomeScore() {return homeTeamScore;}
-    /**
-     * Match ID getter
-     * @return {@link String} Match ID
-     */
-    public String getId() {return id;}
 
     /**
      *

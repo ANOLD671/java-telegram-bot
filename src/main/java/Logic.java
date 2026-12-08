@@ -66,7 +66,6 @@ public class Logic {
             Map.entry("Zenit", "Зенит")
     );
 
-
     public Logic(UserRepository repository, FootballDataProvider matchProvider) {
         this.repository = repository;
         this.matchProvider = matchProvider;
@@ -84,12 +83,12 @@ public class Logic {
         if (command == null) return new BotResponse("Invalid command.");
 
         if (command.equals("/start")) {
-            return "Welcome " + userName + " to the Football Bot!\nUse /listOfTeams to see available teams, then /setteam <name> to pick your club!"
+            return new BotResponse("Welcome " + userName + " to the Football Bot!\nUse /listOfTeams to see available teams, then /setteam <name> to pick your club!"
                     + "\nUse /pastMatches to get 7 last RPL matches"
                     + "\nUse /upcomingMatches to get 7 upcoming RPL matches\n"
                     + "\nWhen favorite team already selected:"
                     + "\nUse /pastMatchesForFT to get 4 last matches for your FT!"
-                    + "\nUse /upcomingMatchesForFT to get 4 upcoming matches for yout FT!";
+                    + "\nUse /upcomingMatchesForFT to get 4 upcoming matches for your FT!");
         }
 
         if (command.equals("/listOfTeams")) {
@@ -127,10 +126,12 @@ public class Logic {
                 for (Match m : matches) {
                     String homeRu = EN_TO_RU.getOrDefault(m.getHomeTeam(), m.getHomeTeam());
                     String awayRu = EN_TO_RU.getOrDefault(m.getAwayTeam(), m.getAwayTeam());
-                    translated.add(new Match(m.getId(), homeRu, awayRu, m.getDate(), m.getHomeTeamScore(), m.getAwayTeamScore()));
+                    translated.add(new Match(m.getId(), homeRu, awayRu, m.getDate(), m.getHomeScore(), m.getAwayScore()));
                 }
                 return new BotResponse("📅 Past matches:\n", translated);
-            } catch (DataProviderException e) { return new BotResponse("The service is temporarily unavailable; please try again later."); }
+            } catch (DataProviderException e) {
+                return new BotResponse("The service is temporarily unavailable; please try again later.");
+            }
         }
 
         if ("/upcomingMatches".equals(command)) {
@@ -140,16 +141,20 @@ public class Logic {
                 for (Match m : matches) {
                     String homeRu = EN_TO_RU.getOrDefault(m.getHomeTeam(), m.getHomeTeam());
                     String awayRu = EN_TO_RU.getOrDefault(m.getAwayTeam(), m.getAwayTeam());
-                    translated.add(new Match(m.getId(), homeRu, awayRu, m.getDate(), m.getHomeTeamScore(), m.getAwayTeamScore()));
+                    translated.add(new Match(m.getId(), homeRu, awayRu, m.getDate(), m.getHomeScore(), m.getAwayScore()));
                 }
                 return new BotResponse("📅 Upcoming matches:\n", translated);
-            } catch (DataProviderException e) { return new BotResponse("The service is temporarily unavailable; please try again later."); }
+            } catch (DataProviderException e) {
+                return new BotResponse("The service is temporarily unavailable; please try again later.");
+            }
         }
 
         if ("/pastMatchesForFT".equals(command)) {
             try {
                 UserProfile user = repository.findById(userId);
-                if (user == null || user.getFavoriteTeam() == null) return new BotResponse("You have not selected a favorite team.\nType /setteam <TeamName> to select favorite team");
+                if (user == null || user.getFavoriteTeam() == null) {
+                    return new BotResponse("You have not selected a favorite team.\nType /setteam <TeamName> to select favorite team");
+                }
 
                 List<Match> allMatches = matchProvider.getPastMatchesForFT(50, user.getFavoriteTeam());
                 List<Match> filtered = new ArrayList<>();
@@ -159,28 +164,39 @@ public class Logic {
                     String awayRu = EN_TO_RU.getOrDefault(m.getAwayTeam(), m.getAwayTeam());
 
                     if (homeRu.equals(user.getFavoriteTeam()) || awayRu.equals(user.getFavoriteTeam())) {
-                        filtered.add(new Match(m.getId(), homeRu, awayRu, m.getDate(), m.getHomeTeamScore(), m.getAwayTeamScore()));
+                        filtered.add(new Match(m.getId(), homeRu, awayRu, m.getDate(), m.getHomeScore(), m.getAwayScore()));
                         if (filtered.size() == 4) break;
                     }
                 }
                 return new BotResponse("past matches of your favorite team " + user.getFavoriteTeam() + ":\n", filtered);
-            } catch (DataProviderException e) { return new BotResponse("The service is temporarily unavailable; please try again later."); }
+            } catch (DataProviderException e) {
+                return new BotResponse("The service is temporarily unavailable; please try again later.");
+            }
         }
 
         if ("/upcomingMatchesForFT".equals(command)) {
             try {
                 UserProfile user = repository.findById(userId);
                 if (user == null || user.getFavoriteTeam() == null) {
-                    return "You have not selected a favorite team.\nType /setteam <TeamName> to select favorite team";
+                    return new BotResponse("You have not selected a favorite team.\nType /setteam <TeamName> to select favorite team");
                 }
 
+                List<Match> allMatches = matchProvider.getUpcomingMatchesForFT(50, user.getFavoriteTeam());
+                List<Match> filtered = new ArrayList<>();
+
+                for (Match m : allMatches) {
+                    String homeRu = EN_TO_RU.getOrDefault(m.getHomeTeam(), m.getHomeTeam());
+                    String awayRu = EN_TO_RU.getOrDefault(m.getAwayTeam(), m.getAwayTeam());
+
                     if (homeRu.equals(user.getFavoriteTeam()) || awayRu.equals(user.getFavoriteTeam())) {
-                        filtered.add(new Match(m.getId(), homeRu, awayRu, m.getDate(), m.getHomeTeamScore(), m.getAwayTeamScore()));
+                        filtered.add(new Match(m.getId(), homeRu, awayRu, m.getDate(), m.getHomeScore(), m.getAwayScore()));
                         if (filtered.size() == 4) break;
                     }
                 }
                 return new BotResponse("upcoming matches of your favorite team " + user.getFavoriteTeam() + ":\n", filtered);
-            } catch (DataProviderException e) { return new BotResponse("The service is temporarily unavailable; please try again later."); }
+            } catch (DataProviderException e) {
+                return new BotResponse("The service is temporarily unavailable; please try again later.");
+            }
         }
 
         return new BotResponse("Unknown command. Type /help for options.");
