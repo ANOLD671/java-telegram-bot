@@ -29,64 +29,6 @@ public class ApiFootballProvider implements FootballDataProvider {
         this.httpClient = HttpClient.newHttpClient();
     }
 
-    public HttpClient getHttpClient() {
-        return httpClient;
-    }
-
-    public String getApiKey() {
-        return apiKey;
-    }
-
-    /**
-     * Translate API English names to Russian names
-     */
-    private final Map<String, String> EN_TO_RU = Map.ofEntries(
-            Map.entry("Akhmat Grozny", "Ахмат"),
-            Map.entry("Akhmat", "Ахмат"),
-
-            Map.entry("Akron Togliatti", "Акрон"),
-            Map.entry("Akron", "Акрон"),
-
-            Map.entry("Baltika Kaliningrad", "Балтика"),
-            Map.entry("Baltika", "Балтика"),
-
-            Map.entry("CSKA Moscow", "ЦСКА"),
-            Map.entry("CSKA", "ЦСКА"),
-
-            Map.entry("Dinamo Makhachkala", "Динамо Махачкала"),
-
-            Map.entry("Dynamo Moscow", "Динамо Москва"),
-            Map.entry("Dynamo", "Динамо"),
-
-            Map.entry("FC Rostov", "Ростов"),
-            Map.entry("Rostov", "Ростов"),
-
-            Map.entry("FC Spartak Moscow", "Спартак Москва"),
-            Map.entry("Spartak", "Спартак"),
-
-            Map.entry("FK Krasnodar", "Краснодар"),
-            Map.entry("Krasnodar", "Краснодар"),
-
-            Map.entry("Fakel Voronezh", "Факел"),
-            Map.entry("Fakel", "Факел"),
-
-            Map.entry("Krylya Sovetov Samara", "Крылья Советов"),
-            Map.entry("Krylya Sovetov", "Крылья Советов"),
-
-            Map.entry("Lokomotiv Moscow", "Локомотив Москва"),
-            Map.entry("Lokomotiv", "Локомотив"),
-
-            Map.entry("Orenburg", "Оренбург"),
-
-            Map.entry("Rodina Moscow", "Родина"),
-
-            Map.entry("Rubin Kazan", "Рубин"),
-            Map.entry("Rubin", "Рубин"),
-
-            Map.entry("Zenit St. Petersburg", "Зенит"),
-            Map.entry("Zenit", "Зенит")
-    );
-
     /**
      * It sends the request. If the API says "Success" (200), it returns the raw JSON text.
      * If anything goes wrong (no internet, wrong key, API down), it throws DataProviderException
