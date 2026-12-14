@@ -11,7 +11,7 @@ public class Bet {
     /** uniaque user identifier */
     private final long userId;
     /** unique match identifier */
-    private final String MatchId;
+    private final String matchId;
     /** output string */
     private final String matchLabel;
     /** the selected match outcome as an enum */
@@ -25,6 +25,17 @@ public class Bet {
     /** final amount upon completion of the bet */
     private long payout;
 
+    /**
+     * Creates a new pending bet with zero initial payout.
+     *
+     * @param betId        unique identifier of the bet
+     * @param userId       unique identifier of the user
+     * @param matchId      unique identifier of the match
+     * @param matchLabel   formatted match title for display
+     * @param outcome      chosen bet outcome
+     * @param outcomeLabel human-readable label of the chosen outcome
+     * @param amount       bet amount in coins
+     */
     public Bet(long betId,
                long userId,
                String matchId,
@@ -34,7 +45,7 @@ public class Bet {
                long amount) {
         this.betId = betId;
         this.userId = userId;
-        MatchId = matchId;
+        this.matchId = matchId;
         this.matchLabel = matchLabel;
         this.outcome = outcome;
         this.outcomeLabel = outcomeLabel;
@@ -51,9 +62,9 @@ public class Bet {
     public long getUserId() {
         return userId;
     }
-    /** MatchId getter */
-    public String getMatchId() {
-        return MatchId;
+    /** matchId getter */
+    public String getmatchId() {
+        return matchId;
     }
     /** MatchLabel getter */
     public String getMatchLabel() {
@@ -80,8 +91,17 @@ public class Bet {
         return payout;
     }
 
+    /**
+     * Finalizes the entry based on the match result.
+     * Protects against re-calculation: if the status
+     * is no longer PENDING, nothing changes and the method returns false.
+     * @param won true if predict came true, false - if it's not
+     * @param payoutAmount how many coins to award the user upon a win
+     * @return true if the bet was settled by this call; false if
+     * it had already been closed previously
+     */
     public boolean settle(boolean won, long payoutAmount) {
-        if (this.status == BetStatus.PENDING) {return false;}
+        if (this.status != BetStatus.PENDING) {return false;}
         if (won) {
             this.status = BetStatus.WON;
             // Math.max защищает от передачи отрицательных числе в параметр payoutAmoun
@@ -90,6 +110,6 @@ public class Bet {
             this.status = BetStatus.LOST;
             this.payout = 0L;
         }
-        return false;
+        return true;
     }
 }

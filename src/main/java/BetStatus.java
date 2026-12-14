@@ -5,7 +5,10 @@
  */
 
 public enum BetStatus {
+    /** Bet is placed and waiting for the match result. */
     PENDING,
+    /** Bet won and payout has been calculated. */
     WON,
+    /** Bet lost; staked coins remain deducted. */
     LOST
 }

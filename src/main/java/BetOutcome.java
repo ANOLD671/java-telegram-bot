@@ -3,17 +3,10 @@
  */
 
 public enum BetOutcome {
+    /** Home team (team 1 / A) wins. */
     HOME_WIN,
+    /** Match ends in a draw. */
     DRAW,
-    AWAY_WIN;
-
-    private BetOutcome parseOutcome(String input) {
-        if (input == null) {return null;}
-        return switch (input.trim().toUpperCase()) {
-            case "1", "A", "А" -> BetOutcome.HOME_WIN;
-            case "X", "DRAW", "НИЧЬЯ" -> BetOutcome.DRAW;
-            case "2", "B", "Б" -> BetOutcome.AWAY_WIN;
-            default -> null;
-        };
-    }
+    /** Away team (team 2 / B) wins. */
+    AWAY_WIN
 }
