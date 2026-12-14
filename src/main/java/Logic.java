@@ -23,6 +23,9 @@ public class Logic {
     /** The provider that handles match-related operations. */
     private final FootballDataProvider matchProvider;
 
+    /** Formatter for parsing bet outcomes and building display labels. */
+    private final BetFormatter betFormatter = new BetFormatter();
+
     /** The value to which the balance can be restored */
     private final long REFILL_BALANCE = 1000l;
 
@@ -233,7 +236,7 @@ public class Logic {
             }
 
             String matchId = parts[1];
-            BetOutcome outcome = parseOutcome(parts[2]);
+            BetOutcome outcome = betFormatter.parseOutcome(parts[2]);
             if (outcome == null) {
                 return new BotResponse("❌ Invalid outcome: " + parts[2] + "\n"
                         + "Use 1 / A (home win), X / draw (draw), or 2 / B (away win).");
@@ -273,7 +276,7 @@ public class Logic {
                 String homeRu = EN_TO_RU.getOrDefault(match.getHomeTeam(), match.getHomeTeam());
                 String awayRu = EN_TO_RU.getOrDefault(match.getAwayTeam(), match.getAwayTeam());
                 String matchLabel = homeRu + " - " + awayRu;
-                String outcomeLabel = formatOutcomeLabel(outcome, homeRu, awayRu);
+                String outcomeLabel = betFormatter.formatOutcomeLabel(outcome, homeRu, awayRu);
 
                 Bet bet = new Bet(
                         betRepository.nextId(),
