@@ -30,20 +30,9 @@ public class TelegramBot extends TelegramLongPollingBot {
             String text = update.getMessage().getText();
             long chatId = update.getMessage().getChatId();
 
-            BotResponse response = logic.handle(userId, userName, text);
-            StringBuilder finalMessage = new StringBuilder(response.getText());
+            String reply = logic.handle(userId,userName,text);
+            sendText(chatId,reply);
 
-            if (response.getMatches() != null) {
-                if (response.getMatches().isEmpty()) {
-                    finalMessage.append("No matches found❌");
-                } else {
-                    finalMessage.append("\n");
-                    for (Match m : response.getMatches()) {
-                        finalMessage.append(m.displayMatch()).append("\n\n");
-                    }
-                }
-            }
-            sendText(chatId, finalMessage.toString().trim());
         }
     }
 

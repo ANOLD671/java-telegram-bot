@@ -63,7 +63,7 @@ public class Bet {
         return userId;
     }
     /** matchId getter */
-    public String getmatchId() {
+    public String getMatchId() {
         return matchId;
     }
     /** MatchLabel getter */

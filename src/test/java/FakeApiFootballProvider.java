@@ -41,13 +41,5 @@ public class FakeApiFootballProvider implements FootballDataProvider {
         return upcomingMatches.stream().limit(limit).toList();
     }
 
-    @Override
-    public List<Match> getPastMatchesForFT(Integer limit, String teamName) throws DataProviderException {
-        return pastMatches;
-    }
 
-    @Override
-    public List<Match> getUpcomingMatchesForFT(Integer limit, String teamName) throws DataProviderException {
-        return upcomingMatches;
-    }
 }
