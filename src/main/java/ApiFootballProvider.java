@@ -134,4 +134,55 @@ public class ApiFootballProvider implements FootballDataProvider {
         return parseMatches(json);
     }
 
+
+    @Override
+    public List<Match> getPastMatchesForFT(Integer limit, String teamName) throws DataProviderException {
+        String json = fetchJson("/matches?competition_id=" + RPL_COMP_ID + "&status=finished&per_page=50");
+        List<Match> matches = parseMatches(json);
+        Collections.reverse(matches);
+        return matches;
+    }
+
+    @Override
+    public List<Match> getUpcomingMatchesForFT(Integer limit, String teamName) throws DataProviderException {
+        String json = fetchJson("/matches?competition_id=" + RPL_COMP_ID + "&status=scheduled&per_page=50");
+        return parseMatches(json);
+    }
+
+    @Override
+    public Match getMatchById(String matchId) throws DataProviderException {
+        if (matchId == null || matchId.isBlank()) {
+            return null;
+        }
+
+        try {
+            String json = fetchJson("/matches/" + matchId.trim());
+            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+            JsonElement data = root.get("data");
+
+            if (data == null || data.isJsonNull()) {
+                return null;
+            }
+
+            if (data.isJsonObject()) {
+                return toMatch(data.getAsJsonObject());
+            }
+
+            if (data.isJsonArray()) {
+                JsonArray arr = data.getAsJsonArray();
+                if (arr.isEmpty() || !arr.get(0).isJsonObject()) {
+                    return null;
+                }
+                return toMatch(arr.get(0).getAsJsonObject());
+            }
+
+            return null;
+        } catch (DataProviderException e) {
+            String message = e.getMessage();
+            if (message != null && (message.contains("404") || message.contains("not found"))) {
+                return null;
+            }
+            throw e;
+        }
+    }
 }
