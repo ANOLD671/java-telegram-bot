@@ -1,3 +1,5 @@
+import org.telegram.telegrambots.meta.api.objects.User;
+
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
@@ -15,8 +17,17 @@ public class Logic {
     /** The repository responsible for providing the list of valid RPL teams. */
     private final TeamsRepository teamsRepo = new TeamsRepository();
 
+    /** The repository responsible for storing users bets */
+    private final BetRepository betRepository = new BetRepository();
+
     /** The provider that handles match-related operations. */
     private final FootballDataProvider matchProvider;
+
+    /** Formatter for parsing bet outcomes and building display labels. */
+    private final BetFormatter betFormatter = new BetFormatter();
+
+    /** The value to which the balance can be restored */
+    private final long REFILL_BALANCE = 1000l;
 
     /** Translation map for English API names to Russian display names */
     private final Map<String, String> EN_TO_RU = Map.ofEntries(
@@ -66,7 +77,8 @@ public class Logic {
             Map.entry("Zenit", "Зенит")
     );
 
-    public Logic(UserRepository repository, FootballDataProvider matchProvider) {
+    public Logic(UserRepository repository,
+                 FootballDataProvider matchProvider) {
         this.repository = repository;
         this.matchProvider = matchProvider;
     }
@@ -194,6 +206,96 @@ public class Logic {
                     }
                 }
                 return new BotResponse("upcoming matches of your favorite team " + user.getFavoriteTeam() + ":\n", filtered);
+            } catch (DataProviderException e) {
+                return new BotResponse("The service is temporarily unavailable; please try again later.");
+            }
+        }
+        if ("/balance".equals(command)) {
+            UserProfile user = repository.findById(userId);
+            if (user == null) {
+                user = new UserProfile(userId, userName);
+                repository.save(user);
+            }
+            return new BotResponse("💰 Your balance " + user.getBalance() + " coins");
+        }
+        if ("/refill".equals(command)) {
+            UserProfile user = repository.findById(userId);
+            if (user == null) {user = new UserProfile(userId, userName);}
+            if (user.getBalance() < REFILL_BALANCE) {
+                user.setBalance(REFILL_BALANCE);
+                repository.save(user);
+                return new BotResponse("🔄 Your balance has been refilled to " + user.getBalance() + " coins.");
+            } else { return new BotResponse("Your balance already over " + REFILL_BALANCE);}
+        }
+        if (command.equals("/bet") || command.startsWith("/bet ")) {
+            String[] parts = command.trim().split("\\s+");
+            if (parts.length != 4) {
+                return new BotResponse("❌ Usage: /bet <matchId> <outcome> <amount>\n"
+                        + "Outcomes: 1 / A (home win), X / draw (draw), 2 / B (away win)\n"
+                        + "Example: /bet 101 1 200");
+            }
+
+            String matchId = parts[1];
+            BetOutcome outcome = betFormatter.parseOutcome(parts[2]);
+            if (outcome == null) {
+                return new BotResponse("❌ Invalid outcome: " + parts[2] + "\n"
+                        + "Use 1 / A (home win), X / draw (draw), or 2 / B (away win).");
+            }
+
+            final long amount;
+            try {
+                amount = Long.parseLong(parts[3]);
+            } catch (NumberFormatException e) {
+                return new BotResponse("❌ Invalid bet amount. Please enter a whole number.");
+            }
+
+            if (amount <= 0L) {
+                return new BotResponse("❌ Bet amount must be greater than 0.");
+            }
+
+            try {
+                Match match = matchProvider.getMatchById(matchId);
+                if (match == null) {
+                    return new BotResponse("❌ Match with ID " + matchId + " was not found.");
+                }
+                if (match.getHomeScore() != null || match.getAwayScore() != null) {
+                    return new BotResponse("❌ Betting is closed for match " + matchId + " because it has already finished or started.");
+                }
+
+                UserProfile user = repository.findById(userId);
+                if (user == null) {
+                    user = new UserProfile(userId, userName);
+                }
+
+                if (!user.withdraw(amount)) {
+                    repository.save(user);
+                    return new BotResponse("❌ Insufficient balance. Your balance: " + user.getBalance() + " coins.");
+                }
+                repository.save(user);
+
+                String homeRu = EN_TO_RU.getOrDefault(match.getHomeTeam(), match.getHomeTeam());
+                String awayRu = EN_TO_RU.getOrDefault(match.getAwayTeam(), match.getAwayTeam());
+                String matchLabel = homeRu + " - " + awayRu;
+                String outcomeLabel = betFormatter.formatOutcomeLabel(outcome, homeRu, awayRu);
+
+                Bet bet = new Bet(
+                        betRepository.nextId(),
+                        userId,
+                        match.getId(),
+                        matchLabel,
+                        outcome,
+                        outcomeLabel,
+                        amount
+                );
+                betRepository.save(bet);
+
+                return new BotResponse(
+                        "✅ Bet #" + bet.getBetId() + " placed!\n"
+                                + "⚽ Match: " + matchLabel + " (ID: " + match.getId() + ")\n"
+                                + "🎯 Outcome: " + outcomeLabel + "\n"
+                                + "💵 Amount: " + amount + " coins\n"
+                                + "💰 Remaining balance: " + user.getBalance() + " coins."
+                );
             } catch (DataProviderException e) {
                 return new BotResponse("The service is temporarily unavailable; please try again later.");
             }

@@ -71,17 +71,18 @@ public class Match {
     public Integer getHomeScore() {return homeTeamScore;}
 
     /**
+     * Returns formatted match information with emoji and match ID.
      *
-     * @return {@link String} formatted match information with emoji
+     * @return {@link String} formatted match information
      */
     public String displayMatch() {
         if (homeTeamScore != null && awayTeamScore != null) {
             DateTimeFormatter pastFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-            return "📅 " + date.format(pastFormatter) + "\n" +
+            return "📅 " + date.format(pastFormatter) + " (ID: " + id + ")\n" +
                     homeTeam + " " + homeTeamScore + " : " + awayTeamScore + " " + awayTeam;
         } else {
             DateTimeFormatter upcomingFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
-            return "📅 " + date.format(upcomingFormatter) + "\n" +
+            return "📅 " + date.format(upcomingFormatter) + " (ID: " + id + ")\n" +
                     homeTeam + " - " + awayTeam;
         }
     }
