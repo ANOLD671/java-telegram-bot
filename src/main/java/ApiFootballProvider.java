@@ -135,19 +135,7 @@ public class ApiFootballProvider implements FootballDataProvider {
     }
 
 
-    @Override
-    public List<Match> getPastMatchesForFT(Integer limit, String teamName) throws DataProviderException {
-        String json = fetchJson("/matches?competition_id=" + RPL_COMP_ID + "&status=finished&per_page=50");
-        List<Match> matches = parseMatches(json);
-        Collections.reverse(matches);
-        return matches;
-    }
 
-    @Override
-    public List<Match> getUpcomingMatchesForFT(Integer limit, String teamName) throws DataProviderException {
-        String json = fetchJson("/matches?competition_id=" + RPL_COMP_ID + "&status=scheduled&per_page=50");
-        return parseMatches(json);
-    }
 
     @Override
     public Match getMatchById(String matchId) throws DataProviderException {

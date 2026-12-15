@@ -41,5 +41,15 @@ public class FakeApiFootballProvider implements FootballDataProvider {
         return upcomingMatches.stream().limit(limit).toList();
     }
 
+    @Override
+    public Match getMatchById(String matchId) throws DataProviderException {
+        List<Match> matches = getUpcomingMatches(50);
+        for (Match m : matches) {
+            if (m.getId().equals(matchId)) return m;
+        }
+        return null;
+    }
+
+
 
 }

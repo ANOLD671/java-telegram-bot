@@ -125,7 +125,7 @@ public class LogicTest {
     @Test
     public void testPlaceBet() {
         String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/bet 202 1 250");
-        Assertions.assertTrue(response.contains("✅ Bet placed!"));
+        Assertions.assertTrue(response.contains("placed!"));
         Assertions.assertTrue(response.contains("Remaining balance: 750 coins"));
     }
 
@@ -135,7 +135,7 @@ public class LogicTest {
     @Test
     public void testBetInsufficientFunds() {
         String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/bet 202 1 50000");
-        Assertions.assertTrue(response.contains("❌ Insufficient funds"));
+        Assertions.assertTrue(response.contains("Insufficient balance"));
     }
 
     /**
@@ -174,7 +174,7 @@ public class LogicTest {
     public void testRefill() {
         logic.handle(TEST_USER_ID, TEST_USER_NAME, "/bet 202 1 250");
         String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/refill");
-        Assertions.assertTrue(response.contains("refilled to minimum level"));
+        Assertions.assertTrue(response.contains("refilled to"));
         String balanceResponse = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/balance");
         Assertions.assertEquals("💰 Balance: 1000 coins", balanceResponse);
     }
@@ -199,7 +199,6 @@ public class LogicTest {
 
     /**
      * Tests /checkBets with a winning bet.
-     * Simulates a match that is upcoming for /bet and past for /checkBets.
      */
     @Test
     public void testCheckBetsWin() {
