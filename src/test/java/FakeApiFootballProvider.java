@@ -42,12 +42,14 @@ public class FakeApiFootballProvider implements FootballDataProvider {
     }
 
     @Override
-    public List<Match> getPastMatchesForFT(Integer limit, String teamName) throws DataProviderException {
-        return pastMatches;
+    public Match getMatchById(String matchId) throws DataProviderException {
+        List<Match> matches = getUpcomingMatches(50);
+        for (Match m : matches) {
+            if (m.getId().equals(matchId)) return m;
+        }
+        return null;
     }
 
-    @Override
-    public List<Match> getUpcomingMatchesForFT(Integer limit, String teamName) throws DataProviderException {
-        return upcomingMatches;
-    }
+
+
 }

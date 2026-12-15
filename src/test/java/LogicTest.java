@@ -12,6 +12,7 @@ public class LogicTest {
 
     private Logic logic;
     private UserRepository userRepository;
+    private BetRepository betRepository;
     private final long TEST_USER_ID = 123456789L;
     private final String TEST_USER_NAME = "Arnold";
 
@@ -21,6 +22,7 @@ public class LogicTest {
     @BeforeEach
     public void setUp() {
         userRepository = new UserRepository();
+        betRepository = new BetRepository();
         FootballDataProvider provider = new FakeApiFootballProvider();
         logic = new Logic(userRepository, provider);
     }
@@ -30,21 +32,15 @@ public class LogicTest {
      */
     @Test
     public void testPastMatchesCommand() {
-        BotResponse response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatches");
+        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatches");
 
-        Assertions.assertEquals("📅 Past matches:\n", response.getText());
-        Assertions.assertEquals(6, response.getMatches().size());
-
-        Match first = response.getMatches().get(0);
-        Assertions.assertEquals("Динамо", first.getHomeTeam());
-        Assertions.assertEquals("Спартак", first.getAwayTeam());
-        Assertions.assertEquals(LocalDateTime.of(2026, 3, 1, 16, 0), first.getDate());
-        Assertions.assertEquals(0, first.getHomeScore());
-        Assertions.assertEquals(0, first.getAwayScore());
-
-        Match second = response.getMatches().get(1);
-        Assertions.assertEquals("Факел", second.getHomeTeam());
-        Assertions.assertEquals("Динамо", second.getAwayTeam());
+        Assertions.assertTrue(response.contains("📅 Past matches:"));
+        Assertions.assertTrue(response.contains("📅 01.03.2026 (ID: 101)\nДинамо 0 : 0 Спартак"));
+        Assertions.assertTrue(response.contains("📅 05.03.2026 (ID: 102)\nФакел 0 : 3 Динамо"));
+        Assertions.assertTrue(response.contains("📅 10.03.2026 (ID: 103)\nЦСКА 1 : 1 Спартак"));
+        Assertions.assertTrue(response.contains("📅 12.03.2026 (ID: 104)\nДинамо 2 : 1 Зенит"));
+        Assertions.assertTrue(response.contains("📅 15.03.2026 (ID: 105)\nРостов 1 : 2 Динамо"));
+        Assertions.assertTrue(response.contains("📅 20.03.2026 (ID: 106)\nДинамо 4 : 0 Рубин"));
     }
 
     /**
@@ -52,20 +48,11 @@ public class LogicTest {
      */
     @Test
     public void testUpcomingMatchesCommand() {
-        BotResponse response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatches");
+        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatches");
 
-        Assertions.assertEquals("📅 Upcoming matches:\n", response.getText());
-        Assertions.assertEquals(7, response.getMatches().size());
-
-        Match first = response.getMatches().get(0);
-        Assertions.assertEquals("Краснодар", first.getHomeTeam());
-        Assertions.assertEquals("Факел", first.getAwayTeam());
-        Assertions.assertNull(first.getHomeScore());
-        Assertions.assertNull(first.getAwayScore());
-
-        Match second = response.getMatches().get(1);
-        Assertions.assertEquals("Динамо", second.getHomeTeam());
-        Assertions.assertEquals("Спартак", second.getAwayTeam());
+        Assertions.assertTrue(response.contains("📅 Upcoming matches:"));
+        Assertions.assertTrue(response.contains("📅 01.10.2026 17:45 (ID: 201)\nКраснодар - Факел"));
+        Assertions.assertTrue(response.contains("📅 05.10.2026 20:30 (ID: 202)\nДинамо - Спартак"));
     }
 
     /**
@@ -75,11 +62,10 @@ public class LogicTest {
     public void testPastMatchesForFTCommand() {
         logic.handle(TEST_USER_ID, TEST_USER_NAME, "/setteam Зенит");
 
-        BotResponse response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatchesForFT");
+        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatchesForFT");
 
-        Assertions.assertEquals("past matches of your favorite team Зенит:\n", response.getText());
-        Assertions.assertEquals(1, response.getMatches().size());
-        Assertions.assertEquals("📅 12.03.2026\nДинамо 2 : 1 Зенит", response.getMatches().get(0).displayMatch());
+        Assertions.assertTrue(response.contains("past matches of your favorite team Зенит:"));
+        Assertions.assertTrue(response.contains("📅 12.03.2026 (ID: 104)\nДинамо 2 : 1 Зенит"));
     }
 
     /**
@@ -89,11 +75,10 @@ public class LogicTest {
     public void testUpcomingMatchesForFTCommand() {
         logic.handle(TEST_USER_ID, TEST_USER_NAME, "/setteam Зенит");
 
-        BotResponse response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatchesForFT");
+        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatchesForFT");
 
-        Assertions.assertEquals("upcoming matches of your favorite team Зенит:\n", response.getText());
-        Assertions.assertEquals(1, response.getMatches().size());
-        Assertions.assertEquals("📅 10.10.2026 19:00\nЗенит - Динамо", response.getMatches().get(0).displayMatch());
+        Assertions.assertTrue(response.contains("upcoming matches of your favorite team Зенит:"));
+        Assertions.assertTrue(response.contains("📅 10.10.2026 19:00 (ID: 203)\nЗенит - Динамо"));
     }
 
     /**
@@ -101,11 +86,10 @@ public class LogicTest {
      */
     @Test
     public void testMatchesForFTCommand_WithoutFavoriteTeam() {
-        BotResponse response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatchesForFT");
+        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/upcomingMatchesForFT");
 
         String expectedResponse = "You have not selected a favorite team.\nType /setteam <TeamName> to select favorite team";
-        Assertions.assertEquals(expectedResponse, response.getText());
-        Assertions.assertNull(response.getMatches());
+        Assertions.assertEquals(expectedResponse, response);
     }
 
     /**
@@ -121,8 +105,142 @@ public class LogicTest {
         };
         Logic brokenLogic = new Logic(userRepository, brokenProvider);
 
-        BotResponse response = brokenLogic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatches");
+        String response = brokenLogic.handle(TEST_USER_ID, TEST_USER_NAME, "/pastMatches");
 
-        Assertions.assertEquals("The service is temporarily unavailable; please try again later.", response.getText());
+        Assertions.assertEquals("The service is temporarily unavailable; please try again later.", response);
+    }
+
+    /**
+     * Tests initial balance for a new user.
+     */
+    @Test
+    public void testInitialBalance() {
+        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/balance");
+        Assertions.assertEquals("💰 Balance: 1000 coins", response);
+    }
+
+    /**
+     * Tests placing a valid bet.
+     */
+    @Test
+    public void testPlaceBet() {
+        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/bet 202 1 250");
+        Assertions.assertTrue(response.contains("placed!"));
+        Assertions.assertTrue(response.contains("Remaining balance: 750 coins"));
+    }
+
+    /**
+     * Tests rejecting a bet when insufficient funds.
+     */
+    @Test
+    public void testBetInsufficientFunds() {
+        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/bet 202 1 50000");
+        Assertions.assertTrue(response.contains("Insufficient balance"));
+    }
+
+    /**
+     * Tests rejecting a bet on unknown match.
+     */
+    @Test
+    public void testBetUnknownMatch() {
+        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/bet 999 1 100");
+        Assertions.assertTrue(response.contains("not found"));
+    }
+
+    /**
+     * Tests /myBets when no bets exist.
+     */
+    @Test
+    public void testMyBetsEmpty() {
+        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/myBets");
+        Assertions.assertEquals("You have no bets yet.", response);
+    }
+
+    /**
+     * Tests /myBets after placing a bet.
+     */
+    @Test
+    public void testMyBetsWithBet() {
+        logic.handle(TEST_USER_ID, TEST_USER_NAME, "/bet 202 1 250");
+        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/myBets");
+        Assertions.assertTrue(response.contains("[PENDING]"));
+        Assertions.assertTrue(response.contains("250 coins"));
+    }
+
+    /**
+     * Tests /refill when balance is below minimum.
+     */
+    @Test
+    public void testRefill() {
+        logic.handle(TEST_USER_ID, TEST_USER_NAME, "/bet 202 1 250");
+        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/refill");
+        Assertions.assertTrue(response.contains("refilled to"));
+        String balanceResponse = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/balance");
+        Assertions.assertEquals("💰 Balance: 1000 coins", balanceResponse);
+    }
+
+    /**
+     * Tests /refill when balance is already sufficient.
+     */
+    @Test
+    public void testRefillNotNeeded() {
+        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/refill");
+        Assertions.assertTrue(response.contains("already sufficient"));
+    }
+
+    /**
+     * Tests /checkBets when no pending bets exist.
+     */
+    @Test
+    public void testCheckBetsNoPending() {
+        String response = logic.handle(TEST_USER_ID, TEST_USER_NAME, "/checkBets");
+        Assertions.assertEquals("No pending bets to check.", response);
+    }
+
+    /**
+     * Tests /checkBets with a winning bet.
+     */
+    @Test
+    public void testCheckBetsWin() {
+        FootballDataProvider provider = new FakeApiFootballProvider() {
+            @Override
+            public List<Match> getUpcomingMatches(Integer limit) {
+                return List.of(new Match("202", "Dynamo Moscow", "FC Spartak Moscow",
+                        LocalDateTime.of(2026, 10, 5, 20, 30), null, null));
+            }
+            @Override
+            public List<Match> getPastMatches(Integer limit) {
+                return List.of(new Match("202", "Dynamo Moscow", "FC Spartak Moscow",
+                        LocalDateTime.of(2026, 10, 5, 20, 30), 2, 1));
+            }
+        };
+        Logic logic2 = new Logic(userRepository, provider);
+        logic2.handle(TEST_USER_ID, TEST_USER_NAME, "/bet 202 1 250");
+        String response = logic2.handle(TEST_USER_ID, TEST_USER_NAME, "/checkBets");
+        Assertions.assertTrue(response.contains("WON"));
+        Assertions.assertTrue(response.contains("Payout: +500 coins"));
+    }
+
+    /**
+     * Tests /checkBets with a losing bet.
+     */
+    @Test
+    public void testCheckBetsLost() {
+        FootballDataProvider provider = new FakeApiFootballProvider() {
+            @Override
+            public List<Match> getUpcomingMatches(Integer limit) {
+                return List.of(new Match("202", "Dynamo Moscow", "FC Spartak Moscow",
+                        LocalDateTime.of(2026, 10, 5, 20, 30), null, null));
+            }
+            @Override
+            public List<Match> getPastMatches(Integer limit) {
+                return List.of(new Match("202", "Dynamo Moscow", "FC Spartak Moscow",
+                        LocalDateTime.of(2026, 10, 5, 20, 30), 1, 2));
+            }
+        };
+        Logic logic2 = new Logic(userRepository, provider);
+        logic2.handle(TEST_USER_ID, TEST_USER_NAME, "/bet 202 1 250");
+        String response = logic2.handle(TEST_USER_ID, TEST_USER_NAME, "/checkBets");
+        Assertions.assertTrue(response.contains("LOST"));
     }
 }

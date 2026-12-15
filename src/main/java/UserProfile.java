@@ -3,6 +3,9 @@
  */
 public class UserProfile {
 
+    /** Initial and minimum refill balance in in-game coins. */
+    public final long INITIAL_BALANCE = 1000L;
+
     /** The unique identifier for the user in Telegram. */
     private final long telegramId;
 
@@ -11,6 +14,9 @@ public class UserProfile {
 
     /** The user's chosen favorite football team. */
     private String favoriteTeam;
+
+    /** The user's current balance in in-game coins. */
+    private long balance;
 
     /**
      * Constructs a new UserProfile.
@@ -21,6 +27,7 @@ public class UserProfile {
     public UserProfile(long telegramId, String name) {
         this.telegramId = telegramId;
         this.name = name;
+        this.balance = INITIAL_BALANCE;
     }
 
     /**
@@ -48,6 +55,41 @@ public class UserProfile {
      */
     public String getFavoriteTeam() {
         return favoriteTeam;
+    }
+
+    /**
+     * Gets user's current balance
+     *
+     * @return User's balance
+     */
+    public long getBalance() {return balance;}
+
+    /**
+     * sets the balance to a specified value
+     */
+    public void setBalance(long balance) {
+        this.balance = balance;
+    }
+
+    /**
+     * increases the balance to a specified value
+     */
+    public void deposit(long amount) {
+        this.balance += amount;
+    }
+
+    /**
+     * deducts a specified amount from the balance and returns 1;
+     * if the balance is insufficient, it returns 0
+     * @param amount - the amount that needs to be written off
+     * @return 1 if balance >= amount; else reutrn 0;
+     */
+    public boolean withdraw(long amount) {
+        if (amount <= 0 || balance < amount) {
+            return false;
+        }
+        this.balance -= amount;
+        return true;
     }
 
     /**
